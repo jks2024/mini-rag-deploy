@@ -44,4 +44,15 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
     int updateIndexStatus(@Param("id") Long id, @Param("status") IndexStatus status,
                           @Param("error") String error, @Param("indexedAt") LocalDateTime indexedAt);
 
+    // 키워드 검색: FULLTEXT(ngram) 인덱스로 허용목록 안의 READY 글을 관련도 순으로
+    @Query(value = """
+            SELECT b.board_id FROM board b
+            WHERE b.index_status = 'READY'
+              AND b.board_id IN (:ids)
+              AND MATCH(b.title, b.content) AGAINST(:q IN BOOLEAN MODE)
+            ORDER BY MATCH(b.title, b.content) AGAINST(:q IN BOOLEAN MODE) DESC
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<Long> searchKeywordIds(@Param("q") String q, @Param("ids") List<Long> ids, @Param("limit") int limit);
+
 }
