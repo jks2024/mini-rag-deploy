@@ -14,7 +14,8 @@ services:
       MYSQL_USER: mini
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?.env에 MYSQL_PASSWORD를 넣으세요}
       TZ: Asia/Seoul
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    # [11장] --innodb-ft-enable-stopword=0 : 영문 키워드(chmod, KOE006)가 FULLTEXT 에서 빠지지 않게
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-ft-enable-stopword=0
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -32,6 +33,8 @@ services:
       RAG_ENGINE: ${RAG_ENGINE:-stub}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       MONGODB_URI: ${MONGODB_URI:-}
+      SPRING_BASE_URL: http://backend:8111       # [11장] 키워드 검색 (컨테이너 안의 localhost 는 rag 자신)
+      STUB_MIN_SCORE: ${STUB_MIN_SCORE:-0.35}    # [11장] eval 로 맞춘 스텁 기준값
       TZ: Asia/Seoul
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]

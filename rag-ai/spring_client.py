@@ -7,8 +7,8 @@ from settings import Settings
 
 class SpringClient:
     def __init__(self, settings: Settings):
-        self.client = httpx.Client(
-            base_url = settings.spring_base_url,
+        self.http = httpx.Client(
+            base_url=settings.spring_base_url,
             headers={"X-Service-Token": settings.service_token},
             timeout=5.0,
         )

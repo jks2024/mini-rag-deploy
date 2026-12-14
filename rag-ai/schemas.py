@@ -41,6 +41,7 @@ class Source(CamelModel):
     score: float
     page: int = 0
     file_name: str = ""
+    via: list[str] = Field(default_factory=list)  # [11장] 이 글을 찾은 검색: "keyword", "vector"
 
 # 생성 답변, 답변 거절 여부 등등
 class QueryResponse(CamelModel):

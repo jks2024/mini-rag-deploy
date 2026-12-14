@@ -4,6 +4,7 @@ from typing import Annotated, TypedDict  # 상태 필드에 추가 동작 지정
 from langgraph.graph import END, START, StateGraph  # LangGraph의 상태 기반 그래프 생성
 from engine import ABSTAIN_MESSAGE, Chunk, body_of  # 검색 근거가 없을 때 사용할 메시지
 from settings import Settings
+from hybrid import hybrid_search, is_evidence  # [11장] 하이브리드 검색
 
 
 # 그래프에서 공유하는 상태
@@ -22,16 +23,18 @@ class RagState(TypedDict, total=False):
 
 
 # 그래프를 생성하는 함수: engine (StubEngine / AltasEngine), settings: 한경 설정 객체
-def build_graph(engine, settings: Settings):  # 타입 힌트
+def build_graph(engine, settings: Settings, spring=None):  # spring: [11장] 키워드 검색용 SpringClient
     # 검색
     def retrieve(state: RagState) -> dict:
         ids = state.get("board_ids") or []
-        chunks = engine.search(state["query"], ids, state.get("top_k", 4)) if ids else []
+        # [11장] 벡터 검색만 → 키워드 + 벡터 하이브리드
+        chunks = hybrid_search(engine, spring, state["query"], ids, state.get("top_k", 4), settings.rrf_k) if ids else []
         return {"chunks": chunks, "trace": ["retrieve"]}
 
     # 검색 결과 평가
     def grade(state: RagState) -> dict:
-        kept = [c for c in state["chunks"] if c.score >= engine.min_score]
+        # [11장] 키워드가 모두 들어 있으면 점수가 낮아도 근거로 인정
+        kept = [c for c in state["chunks"] if is_evidence(c, engine.min_score)]
         return {"chunks": kept, "trace": ["grade"]}
 
     # 조건에 따른 분기
@@ -69,7 +72,8 @@ def build_graph(engine, settings: Settings):  # 타입 힌트
         sources = [
             {"board_id": c.board_id, "title": c.title, "author": c.author,
              "snippet": body_of(c.text)[:120], "score": c.score,
-             "page": c.page, "file_name": c.file_name}
+             "page": c.page, "file_name": c.file_name,
+             "via": list(c.via)}                                   # [11장] 이 글을 찾은 검색
             for c in sorted(best.values(), key=lambda c: c.score, reverse=True)
         ]
         return {"sources": sources, "trace": ["format"]}

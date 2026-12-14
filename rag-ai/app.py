@@ -21,6 +21,7 @@ from engine import create_engine
 from graph import build_graph, run_graph
 from schemas import DeleteResponse, IndexResponse, IndexRequest, QueryResponse, QueryRequest
 from settings import Settings
+from spring_client import SpringClient  # [11장] FastAPI → Spring 내부 API
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s - %(message)s")
 log = logging.getLogger("rag")
@@ -32,9 +33,12 @@ async def lifespan(app: FastAPI):
     engine = create_engine(settings)
     app.state.settings = settings
     app.state.engine = engine
-    app.state.graph = build_graph(engine, settings)
+    spring = SpringClient(settings)                     # [11장] 키워드 검색·[12장] 상품 조회
+    app.state.spring = spring
+    app.state.graph = build_graph(engine, settings, spring)
     log.info("RAG 엔진 준비 완료: %s", engine.name)
     yield
+    spring.close()
     client = getattr(engine, "client", None)      # Atlas 엔진이면 MongoClient 정리
     if client is not None:
         client.close()

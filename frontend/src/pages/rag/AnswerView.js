@@ -18,6 +18,19 @@ const NODE_COLOR = {
   abstain: ["var(--warn-bg)", "var(--warn-fg)"],
 };
 
+// [11장] 이 글을 찾은 검색
+const VIA_LABEL = { keyword: "키워드", vector: "의미" };
+const Via = styled.span`
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  /* 9차시 테마 변수: 다크 모드에서도 읽힘 */
+  background: ${(p) => (p.$via === "keyword" ? "var(--warn-bg)" : "var(--accent-soft)")};
+  color: ${(p) => (p.$via === "keyword" ? "var(--warn-fg)" : "var(--accent)")};
+`;
+
 const Box = styled.div`
   background: var(--surface);
   border-radius: 12px;
@@ -129,6 +142,11 @@ const AnswerView = ({ question, result, onOpenBoard }) => {
                   {" "}
                   · {s.author} · 유사도 {s.score.toFixed(2)}
                 </Meta>
+                {(s.via ?? []).map((v) => (
+                  <Via key={v} $via={v}>
+                    {VIA_LABEL[v] ?? v}
+                  </Via>
+                ))}
                 {s.page > 0 && ` · 📎 ${s.fileName} ${s.page}쪽`}
                 <Snippet>{s.snippet}</Snippet>
               </li>

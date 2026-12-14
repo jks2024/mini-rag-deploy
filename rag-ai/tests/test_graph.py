@@ -5,6 +5,7 @@ import os
 
 os.environ.setdefault("SERVICE_TOKEN", "test-token")
 os.environ["RAG_ENGINE"] = "stub"
+os.environ["STUB_MIN_SCORE"] = "0.3"   # [11장] .env 의 0.35 와 상관없이 테스트 기준값 고정
 
 import pytest
 from fastapi.testclient import TestClient

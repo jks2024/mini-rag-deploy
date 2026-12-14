@@ -12,9 +12,11 @@ class Chunk:
     title: str
     author: str
     text: str
-    score: float = 0.0
+    score: float = 0.0          # 벡터 유사도 (키워드로만 찾은 글은 0.0)
     page: int = 0               # [10장] 첨부 PDF 쪽 번호 (본문 청크는 0)
     file_name: str = ""         # [10장] 첨부 파일 이름
+    reg_date: str = ""          # [12장] 작성일
+    via: tuple = ()             # [11장] 찾은 검색: ("keyword",), ("vector",), ("keyword", "vector")
 
 # ───────────────────────── 공통 도우미 ─────────────────────────
 def make_splitter(settings: Settings) -> RecursiveCharacterTextSplitter:
@@ -133,6 +135,10 @@ class StubEngine:
         scored.sort(key=lambda c: c.score, reverse=True)
         return scored[:k]
 
+    def chunks_of(self, board_ids):
+        """[11장] 키워드 검색으로 찾은 글의 청크 전부 (어느 청크를 근거로 쓸지는 hybrid.py 가 고름)."""
+        return [c for b in board_ids for c in self.store.get(b, [])]
+
     def generate(self, question, chunks):
         best = chunks[0]
         body = body_of(best.text).replace("\n", " ")[:150]
@@ -217,6 +223,16 @@ class AtlasEngine:
             )
             for doc, score in results
         ]
+
+    def chunks_of(self, board_ids):
+        """[11장] 키워드 검색으로 찾은 글의 청크 전부. 벡터는 필요 없으므로 빼고 읽음.
+        첫 청크(chunkNo 0)만 쓰면 긴 글에서 키워드가 3번째 청크에 있을 때 엉뚱한 근거가 LLM 에 들어감."""
+        if not board_ids:
+            return []
+        docs = self.collection.find({"boardId": {"$in": board_ids}}, {"embedding": 0}).sort("chunkNo", 1)
+        return [Chunk(int(d["boardId"]), d.get("title", ""), d.get("author", ""), d.get("text", ""),
+                      page=int(d.get("page", 0)), file_name=d.get("fileName", ""),   # 10차시 첨부 PDF 청크도
+                      reg_date=d.get("regDate", "")) for d in docs]
 
     def generate(self, question, chunks):
         return self.answer_chain.invoke({"question": question, "context": format_context(chunks)})
