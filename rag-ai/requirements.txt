@@ -10,3 +10,4 @@ pymongo
 langgraph
 pypdf
 python-multipart
+httpx

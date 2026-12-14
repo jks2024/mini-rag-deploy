@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     rag_engine: str = "stub"
     max_rewrites: int = 1  # 검색 실패 시 질문 재작성 최대 횟수
 
+    spring_base_url: str = "http://localhost:8111"
+    rrf_k: int = 60
+
     # 청크 분할
     chunk_size: int = 500
     chunk_overlap: int = 8
