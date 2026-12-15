@@ -39,7 +39,8 @@ public class BoardIndexService {  // 색인, 삭제
                     board.getTitle(),
                     board.getContent() == null ? "" : board.getContent(),
                     board.getMember().getName(),     // 카카오 회원은 닉네임
-                    board.getMember().getEmail());   // 카카오 회원은 kakao_회원번호
+                    board.getMember().getEmail(),    // 카카오 회원은 kakao_회원번호
+                    board.getRegTime());             // [12장] 작성일 (Agent 의 날짜 비교용, null 이면 FastAPI 가 "" 로 처리)
             // [RAG 10장] 첨부 PDF 가 있으면 /index/file, 없으면 기존 /index
             Optional<BoardFile> file = boardFileRepository.findFirstByBoardId(boardId);
             int chunks = file.isPresent()
