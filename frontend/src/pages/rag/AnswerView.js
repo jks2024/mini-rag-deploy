@@ -10,13 +10,24 @@ const NODE_LABEL = {
   generate: "답변 생성",
   abstain: "답변 보류",
   format: "정리",
+  // [12장] Agent: "판단"은 LLM 이 다음 행동을 고른 단계, "tool:이름"은 우리 서버가 실행한 도구
+  agent: "판단(Agent)",
+  "tool:board_search": "게시판 검색",
+  "tool:today": "오늘 날짜",
+  "tool:item_lookup": "상품 조회",
 };
 
 const NODE_COLOR = {
   rewrite: ["var(--info-bg)", "var(--info-fg)"],
   generate: ["var(--ok-bg)", "var(--ok-fg)"],
   abstain: ["var(--warn-bg)", "var(--warn-fg)"],
+  agent: ["var(--violet-bg)", "var(--violet-fg)"], // [12장] 판단(Agent) 은 보라
 };
+// [12장] 도구 호출(tool:*)은 청록. NODE_COLOR 에 없는 새 도구도 자동으로 청록으로 표시
+const TOOL_COLOR = ["var(--teal-bg)", "var(--teal-fg)"];
+const colorOf = (node) =>
+  NODE_COLOR[node] ??
+  (node.startsWith("tool:") ? TOOL_COLOR : ["var(--neutral-bg)", "var(--text)"]);
 
 // [11장] 이 글을 찾은 검색
 const VIA_LABEL = { keyword: "키워드", vector: "의미" };
@@ -98,8 +109,8 @@ const Node = styled.span`
   padding: 2px 8px;
   border-radius: 99px;
   font-weight: 600;
-  background: ${(p) => (NODE_COLOR[p.$node] ?? ["var(--neutral-bg)"])[0]};
-  color: ${(p) => (NODE_COLOR[p.$node] ?? ["", "var(--text)"])[1]};
+  background: ${(p) => colorOf(p.$node)[0]};
+  color: ${(p) => colorOf(p.$node)[1]};
 `;
 
 // 답변 속 [#3] 표시를 누르면 해당 게시글을 연다
