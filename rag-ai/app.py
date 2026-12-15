@@ -36,7 +36,11 @@ async def lifespan(app: FastAPI):
     spring = SpringClient(settings)                     # [11장] 키워드 검색·[12장] 상품 조회
     app.state.spring = spring
     app.state.graph = build_graph(engine, settings, spring)
-    log.info("RAG 엔진 준비 완료: %s", engine.name)
+    app.state.agent = None
+    if settings.rag_mode == "agent":                    # [12장] Agent 모드: LLM 이 도구를 골라 답함
+        from agent import build_agent                   # 필요할 때만 import (rag 모드는 OpenAI 키 없이도 뜸)
+        app.state.agent = build_agent(engine, settings, spring)
+    log.info("RAG 엔진 준비 완료: engine=%s mode=%s", engine.name, settings.rag_mode)
     yield
     spring.close()
     client = getattr(engine, "client", None)      # Atlas 엔진이면 MongoClient 정리
@@ -85,8 +89,12 @@ async def delete(board_id: int, request: Request):
 @app.post("/query", response_model=QueryResponse, dependencies=[Depends(verify_token)])
 async def query(req: QueryRequest, request: Request):
     graph = request.app.state.graph
+    agent = getattr(request.app.state, "agent", None)
     try:
-        result = await run_in_threadpool(run_graph, graph, req.question, req.board_ids, req.top_k)
+        if agent is not None:                           # [12장] Agent 가 도구를 골라 답함 (응답 형식은 고정 RAG 와 같음)
+            result = await run_in_threadpool(agent.run, req.question, req.board_ids, req.top_k)
+        else:                                           # 고정 RAG 그래프 (retrieve → grade → generate)
+            result = await run_in_threadpool(run_graph, graph, req.question, req.board_ids, req.top_k)
     except Exception as e:
         log.exception("질의 실패")
         raise HTTPException(status_code=502, detail=f"질의 실패: {type(e).__name__}") from e

@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     service_token: str
 
     rag_engine: str = "stub"
+    # [12장] rag: 고정 RAG 그래프(graph.py) / agent: LLM 이 도구를 골라 쓰는 Agent(agent.py, OPENAI_API_KEY 필요)
+    #        RAG_ENGINE 과 별개: 검색은 엔진(stub·atlas)이, 판단·답변은 Agent 의 LLM 이 맡는다
+    rag_mode: str = "rag"
+    agent_max_steps: int = 6  # [12장] agent 노드 최대 실행 횟수 (무한 루프 방지)
     max_rewrites: int = 1  # 검색 실패 시 질문 재작성 최대 횟수
 
     spring_base_url: str = "http://localhost:8111"

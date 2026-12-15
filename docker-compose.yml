@@ -35,6 +35,7 @@ services:
     environment:
       SERVICE_TOKEN: ${SERVICE_TOKEN:?.env에 SERVICE_TOKEN을 넣으세요}
       RAG_ENGINE: ${RAG_ENGINE:-stub}
+      RAG_MODE: ${RAG_MODE:-rag}                 # [12장] rag: 고정 RAG / agent: Agent (OPENAI_API_KEY 필요)
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       MONGODB_URI: ${MONGODB_URI:-}
       SPRING_BASE_URL: http://backend:8111       # [11장] 키워드 검색 (컨테이너 안의 localhost 는 rag 자신)

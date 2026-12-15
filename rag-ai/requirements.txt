@@ -11,3 +11,5 @@ langgraph
 pypdf
 python-multipart
 httpx
+# [12장] today 도구의 ZoneInfo('Asia/Seoul') — slim 이미지·Windows 에 시간대 DB 가 없을 때 대비
+tzdata
