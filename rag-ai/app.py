@@ -54,14 +54,17 @@ def verify_token(request: Request, x_service_token: str = Header(default="")) ->
 
 @app.get("/health")
 def health(request: Request):
-    return {"status": "OK", "engine": request.app.state.engine.name}
+    # [12장] 모드도 표시: RAG_MODE=agent 로 바꾼 뒤 재시작이 됐는지 여기서 확인
+    return {"status": "OK", "engine": request.app.state.engine.name, "mode": request.app.state.settings.rag_mode}
 
 # 게시글 등록 및 수정 시 Spring Boot가 호출하는 API
 @app.post("/index", response_model=IndexResponse, dependencies=[Depends(verify_token)])
 async def index(req: IndexRequest, request: Request):
     engine = request.app.state.engine
     try:
-        n = await run_in_threadpool(engine.index, req.board_id, req.title, req.content, req.author, req.email)
+        # [12장] 키워드로! 위치 인자로 넘기면 file_name 자리에 작성일이 들어감
+        n = await run_in_threadpool(engine.index, req.board_id, req.title, req.content, req.author, req.email,
+                                    reg_date=req.reg_date or "")
     except Exception as e:
         log.exception("색인 실패")
         raise HTTPException(status_code=502, detail=f"색인 실패: {type(e).__name__}") from e
@@ -110,7 +113,8 @@ async def index_file(request: Request, meta: str = Form(...), file: UploadFile =
     try:
         pages = await run_in_threadpool(read_pdf_pages, data, settings.pdf_max_pages)
         n = await run_in_threadpool(engine.index, req.board_id, req.title, req.content, req.author, req.email,
-                                    file_name=file_name or file.filename or "첨부.pdf", pages=pages)
+                                    file_name=file_name or file.filename or "첨부.pdf", pages=pages,
+                                    reg_date=req.reg_date or "")   # [12장] meta 의 regDate 도 같이
     except PdfError as e:                                   # 사용자가 고칠 수 있는 문제 → 사유를 그대로
         raise HTTPException(status_code=422, detail=str(e)) from e
     except Exception as e:

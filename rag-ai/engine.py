@@ -61,9 +61,14 @@ def source_label(c: Chunk) -> str:
 
 
 # format_context: LLM 에게 주는 근거에도 파일·쪽 표시
+# [12장] 작성일도 함께 보여 줌 → Agent 가 today 결과와 비교해 "어제 올라온 글"처럼 구분할 수 있음
+#        (고정 RAG 의 generate 도 이 함수를 쓰므로 근거에 작성일이 같이 보이게 됨, 동작은 그대로)
 def format_context(chunks: list[Chunk]) -> str:
-    return "\n\n".join(
-        f"[#{c.board_id}] {c.title}{source_label(c)} (작성자: {c.author})\n{body_of(c.text)}" for c in chunks)
+    def head(c: Chunk) -> str:
+        date = f", 작성일: {c.reg_date[:10]}" if c.reg_date else ""   # 날짜 부분만 (YYYY-MM-DD)
+        # source_label 을 빼면 10차시 첨부 PDF 쪽 번호가 근거에서 사라지므로 유지
+        return f"[#{c.board_id}] {c.title}{source_label(c)} (작성자: {c.author}{date})"
+    return "\n\n".join(f"{head(c)}\n{body_of(c.text)}" for c in chunks)
 
 
 def body_of(text: str) -> str:
@@ -111,10 +116,11 @@ class StubEngine:
         self.min_score = settings.stub_min_score
         self.store: dict[int, list[Chunk]] = {}     # board_id → 청크들 (재시작하면 사라짐)
 
-    def index(self, board_id, title, content, author, email, file_name="", pages=None):
+    def index(self, board_id, title, content, author, email, file_name="", pages=None, reg_date=""):
         # [10장] 첨부 PDF 가 있으면 본문 청크 + 쪽별 청크
         chunks = all_chunks(self.splitter, board_id, title, author, content, file_name, pages)
-        self.store[board_id] = chunks   # 수정 시 통째로 교체
+        # [12장] 모든 청크(본문·첨부)에 작성일을 붙여 둠. search() 의 replace(c, score=...) 가 그대로 따라감
+        self.store[board_id] = [replace(c, reg_date=reg_date) for c in chunks]   # 수정 시 통째로 교체
         return len(chunks)
 
     def delete(self, board_id):
@@ -190,12 +196,13 @@ class AtlasEngine:
         self.rewrite_chain = REWRITE_PROMPT | llm | StrOutputParser()    # 질문을 LLM을 이용해 다시 작성하는 체인
 
     # AtlasEngine — index 교체 ("9차시 전 점검" ⑦의 '새 청크 먼저 넣고 예전 청크 삭제' 순서 포함)
-    def index(self, board_id, title, content, author, email, file_name="", pages=None):
+    def index(self, board_id, title, content, author, email, file_name="", pages=None, reg_date=""):
         chunks = all_chunks(self.splitter, board_id, title, author, content, file_name, pages)
         version = datetime.now(timezone.utc).isoformat()   # 이번 색인 묶음 표시
         metadatas = [
             {"boardId": board_id, "title": title, "author": author, "owner": email, "chunkNo": i,
-             "page": c.page, "fileName": c.file_name, "version": version}   # [10장] page, fileName
+             "page": c.page, "fileName": c.file_name, "version": version,   # [10장] page, fileName
+             "regDate": reg_date}                                            # [12장] 작성일 (Agent 날짜 비교)
             for i, c in enumerate(chunks)
         ]
         self.store.add_texts([c.text for c in chunks], metadatas=metadatas)   # ① 새 청크 먼저
@@ -220,6 +227,7 @@ class AtlasEngine:
                 score=round(float(score), 3),
                 page=int(doc.metadata.get("page", 0)),          # [10장]
                 file_name=doc.metadata.get("fileName", ""),     # [10장]
+                reg_date=doc.metadata.get("regDate", ""),       # [12장] 이 변경 전 색인한 청크는 "" → 재색인 필요
             )
             for doc, score in results
         ]

@@ -14,6 +14,9 @@ class IndexRequest(CamelModel):
     content: str = Field(default="", max_length=20_000)  # 20000과 동일, 큰 숫자를 쉽게 확인 하는 용도
     author: str = Field(default="", max_length=100)
     email: str = Field(default="", max_length=150)
+    # [12장] 작성일 (예: 2026-11-26T10:05:00). Spring 의 LocalDateTime 이 ISO 문자열로 옴
+    #        작성일이 없는 예전 글은 null 로 올 수 있어 None 도 받고, 엔진에는 "" 로 넘긴다 (app.py)
+    reg_date: str | None = Field(default="", max_length=40)
 
 # 생성된 청크 수 반환
 class IndexResponse(CamelModel):
